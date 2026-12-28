@@ -5,9 +5,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>CyberShield AI Dashboard</title>
+
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
     <style>
         * {
             box-sizing: border-box;
@@ -32,18 +33,25 @@
             color: #cbd5e1;
         }
 
-        .upload-section {
-            max-width: 600px;
+        .upload-section,
+        .risk-section {
+            max-width: 900px;
             margin: 30px auto;
             padding: 25px;
             background: #1e293b;
             border: 1px solid #334155;
             border-radius: 12px;
+        }
+
+        .upload-section {
+            max-width: 600px;
             text-align: center;
         }
 
-        .upload-section h2 {
+        .upload-section h2,
+        .risk-section h2 {
             color: #38bdf8;
+            text-align: center;
         }
 
         input[type="file"] {
@@ -103,22 +111,18 @@
             background: #334155;
             border-radius: 6px;
             text-align: center;
-            color: #e2e8f0;
+            color: #4ade80;
         }
 
-        .risk-section {
-            max-width: 900px;
-            margin: 40px auto;
-            padding: 25px;
-            background: #1e293b;
-            border: 1px solid #334155;
-            border-radius: 12px;
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin: auto;
         }
 
-        .risk-section h2 {
-            color: #38bdf8;
-            text-align: center;
-            margin-bottom: 25px;
+        .doughnut-container {
+            max-width: 450px;
         }
 
         table {
@@ -153,6 +157,25 @@
             font-weight: bold;
         }
 
+        .insight-card {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-left: 4px solid #38bdf8;
+            padding: 18px;
+            margin: 15px 0;
+            border-radius: 8px;
+        }
+
+        .insight-card h3 {
+            margin-top: 0;
+            color: #38bdf8;
+        }
+
+        .insight-card p {
+            color: #cbd5e1;
+            line-height: 1.6;
+        }
+
         .footer {
             text-align: center;
             color: #64748b;
@@ -182,14 +205,12 @@
 
 <body>
 
-    <!-- Header -->
     <h1>CyberShield AI</h1>
 
     <h2 class="subtitle">
-        AI-Powered Security Monitoring Dashboard
+        Security Monitoring and Log Analysis Dashboard
     </h2>
 
-    <!-- CSV Upload -->
     <div class="upload-section">
 
         <h2>Upload Security Logs</h2>
@@ -215,14 +236,24 @@
 
     </div>
 
-    <!-- Success Message -->
+    <div class="upload-section">
+
+        <h2>Download Security Report</h2>
+
+        <p>Download your latest security analysis as a CSV file.</p>
+
+        <a href="/download-report">
+            <button type="button">Download CSV Report</button>
+        </a>
+
+    </div>
+
     {% if message %}
         <div class="message">
             {{ message }}
         </div>
     {% endif %}
 
-    <!-- KPI Dashboard -->
     <div class="dashboard">
 
         <div class="card">
@@ -246,17 +277,27 @@
         </div>
 
     </div>
-<!-- Risk Distribution Chart -->
-<div class="risk-section">
 
-    <h2>Risk Distribution</h2>
+    <div class="risk-section">
 
-    <div style="max-width: 450px; margin: auto;">
-        <canvas id="riskChart"></canvas>
+        <h2>Risk Distribution</h2>
+
+        <div class="chart-container doughnut-container">
+            <canvas id="riskChart"></canvas>
+        </div>
+
     </div>
 
-</div>
-    <!-- Security Risk Table -->
+    <div class="risk-section">
+
+        <h2>Monthly Security Events</h2>
+
+        <div class="chart-container">
+            <canvas id="monthlyChart"></canvas>
+        </div>
+
+    </div>
+
     <div class="risk-section">
 
         <h2>Security Risk Analysis</h2>
@@ -276,27 +317,17 @@
                 {% for item in risk_details %}
 
                 <tr>
-
-                    <td>
-                        {{ item.ip_address }}
-                    </td>
-
-                    <td>
-                        {{ item.failed_attempts }}
-                    </td>
-
+                    <td>{{ item.ip_address }}</td>
+                    <td>{{ item.failed_attempts }}</td>
                     <td class="{{ item.risk_level|lower }}">
                         {{ item.risk_level }}
                     </td>
-
                 </tr>
 
                 {% else %}
 
                 <tr>
-                    <td colspan="3">
-                        No failed login attempts found.
-                    </td>
+                    <td colspan="3">No failed login attempts found.</td>
                 </tr>
 
                 {% endfor %}
@@ -307,68 +338,162 @@
 
     </div>
 
-    <!-- Footer -->
-    <div class="footer">
-        CyberShield AI | Security Log Analyzer
+    <!-- Automated Security Insights -->
+    <div class="risk-section">
+
+        <h2>Automated Security Insights</h2>
+
+        <p style="text-align:center; color:#94a3b8;">
+            Explanations generated from failed login activity and risk rules.
+        </p>
+
+        {% for item in risk_details %}
+
+        <div class="insight-card">
+
+            <h3>
+                {{ item.risk_level }} RISK — {{ item.ip_address }}
+            </h3>
+
+            <p>
+                {{ item.explanation }}
+            </p>
+
+        </div>
+
+        {% else %}
+
+        <div class="insight-card">
+            <p>No suspicious login activity was found in the analyzed logs.</p>
+        </div>
+
+        {% endfor %}
+
     </div>
 
-</body>
-<script>
-    const riskDetails = {{ risk_details | tojson }};
+    <div class="footer">
+        CyberShield AI | Security Log Analyzer | Portfolio Project
+    </div>
 
-    const highRisk = riskDetails.filter(
-        item => item.risk_level === "HIGH"
-    ).length;
+    <script>
 
-    const mediumRisk = riskDetails.filter(
-        item => item.risk_level === "MEDIUM"
-    ).length;
+        const riskDetails = {{ risk_details | tojson }};
 
-    const lowRisk = riskDetails.filter(
-        item => item.risk_level === "LOW"
-    ).length;
+        const highRisk = riskDetails.filter(
+            item => item.risk_level === "HIGH"
+        ).length;
 
-    const ctx = document.getElementById("riskChart");
+        const mediumRisk = riskDetails.filter(
+            item => item.risk_level === "MEDIUM"
+        ).length;
 
-    new Chart(ctx, {
-        type: "doughnut",
+        const lowRisk = riskDetails.filter(
+            item => item.risk_level === "LOW"
+        ).length;
 
-        data: {
-            labels: ["HIGH", "MEDIUM", "LOW"],
+        new Chart(document.getElementById("riskChart"), {
 
-            datasets: [{
-                data: [highRisk, mediumRisk, lowRisk],
+            type: "doughnut",
 
-                backgroundColor: [
-                    "#f87171",
-                    "#fbbf24",
-                    "#4ade80"
-                ],
+            data: {
+                labels: ["HIGH", "MEDIUM", "LOW"],
 
-                borderWidth: 2,
-                borderColor: "#1e293b"
-            }]
-        },
+                datasets: [{
+                    data: [highRisk, mediumRisk, lowRisk],
 
-        options: {
-            responsive: true,
+                    backgroundColor: [
+                        "#f87171",
+                        "#fbbf24",
+                        "#4ade80"
+                    ],
 
-            plugins: {
-                legend: {
-                    position: "bottom",
-                    labels: {
+                    borderColor: "#1e293b",
+                    borderWidth: 2
+                }]
+            },
+
+            options: {
+                responsive: true,
+
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: {
+                            color: "#ffffff"
+                        }
+                    },
+
+                    title: {
+                        display: true,
+                        text: "Security Risk Levels",
+                        color: "#ffffff"
+                    }
+                }
+            }
+
+        });
+
+        const monthlyLabels = {{ monthly_labels | tojson }};
+        const monthlyCounts = {{ monthly_counts | tojson }};
+
+        new Chart(document.getElementById("monthlyChart"), {
+
+            type: "bar",
+
+            data: {
+                labels: monthlyLabels,
+
+                datasets: [{
+                    label: "Security Events",
+                    data: monthlyCounts,
+                    backgroundColor: "#38bdf8",
+                    borderRadius: 6
+                }]
+            },
+
+            options: {
+                responsive: true,
+
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: "#ffffff"
+                        }
+                    },
+
+                    title: {
+                        display: true,
+                        text: "Monthly Security Activity",
                         color: "#ffffff"
                     }
                 },
 
-                title: {
-                    display: true,
-                    text: "Security Risk Levels",
-                    color: "#ffffff"
+                scales: {
+                    x: {
+                        ticks: {
+                            color: "#ffffff"
+                        },
+                        grid: {
+                            color: "#334155"
+                        }
+                    },
+
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: "#ffffff",
+                            precision: 0
+                        },
+                        grid: {
+                            color: "#334155"
+                        }
+                    }
                 }
             }
-        }
-    });
-</script>
-</html>
 
+        });
+
+    </script>
+
+</body>
+</html>
