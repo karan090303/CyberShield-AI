@@ -1,12 +1,18 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CyberShield AI Dashboard</title>
 
+    <title>CyberShield AI Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
             padding: 30px;
@@ -18,6 +24,50 @@
         h1 {
             color: #38bdf8;
             text-align: center;
+            font-size: 36px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #cbd5e1;
+        }
+
+        .upload-section {
+            max-width: 600px;
+            margin: 30px auto;
+            padding: 25px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .upload-section h2 {
+            color: #38bdf8;
+        }
+
+        input[type="file"] {
+            margin: 15px 0;
+            padding: 10px;
+            width: 100%;
+            color: white;
+            background: #334155;
+            border-radius: 6px;
+        }
+
+        button {
+            background: #0284c7;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #0369a1;
         }
 
         .dashboard {
@@ -45,14 +95,134 @@
             font-size: 32px;
             font-weight: bold;
         }
+
+        .message {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 12px;
+            background: #334155;
+            border-radius: 6px;
+            text-align: center;
+            color: #e2e8f0;
+        }
+
+        .risk-section {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 25px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+        }
+
+        .risk-section h2 {
+            color: #38bdf8;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+        }
+
+        th {
+            background: #334155;
+            color: #38bdf8;
+            padding: 15px;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #475569;
+        }
+
+        .high {
+            color: #f87171;
+            font-weight: bold;
+        }
+
+        .medium {
+            color: #fbbf24;
+            font-weight: bold;
+        }
+
+        .low {
+            color: #4ade80;
+            font-weight: bold;
+        }
+
+        .footer {
+            text-align: center;
+            color: #64748b;
+            margin-top: 50px;
+            font-size: 13px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+
+            .risk-section {
+                overflow-x: auto;
+            }
+
+            table {
+                min-width: 450px;
+            }
+        }
     </style>
 </head>
 
 <body>
 
+    <!-- Header -->
     <h1>CyberShield AI</h1>
-    <h2 style="text-align:center;">Security Monitoring Dashboard</h2>
 
+    <h2 class="subtitle">
+        AI-Powered Security Monitoring Dashboard
+    </h2>
+
+    <!-- CSV Upload -->
+    <div class="upload-section">
+
+        <h2>Upload Security Logs</h2>
+
+        <p>Select a CSV security log file to analyze.</p>
+
+        <form action="/upload" method="POST" enctype="multipart/form-data">
+
+            <input
+                type="file"
+                name="file"
+                accept=".csv"
+                required
+            >
+
+            <br><br>
+
+            <button type="submit">
+                Analyze Security Logs
+            </button>
+
+        </form>
+
+    </div>
+
+    <!-- Success Message -->
+    {% if message %}
+        <div class="message">
+            {{ message }}
+        </div>
+    {% endif %}
+
+    <!-- KPI Dashboard -->
     <div class="dashboard">
 
         <div class="card">
@@ -76,6 +246,129 @@
         </div>
 
     </div>
+<!-- Risk Distribution Chart -->
+<div class="risk-section">
+
+    <h2>Risk Distribution</h2>
+
+    <div style="max-width: 450px; margin: auto;">
+        <canvas id="riskChart"></canvas>
+    </div>
+
+</div>
+    <!-- Security Risk Table -->
+    <div class="risk-section">
+
+        <h2>Security Risk Analysis</h2>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>IP Address</th>
+                    <th>Failed Attempts</th>
+                    <th>Risk Level</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in risk_details %}
+
+                <tr>
+
+                    <td>
+                        {{ item.ip_address }}
+                    </td>
+
+                    <td>
+                        {{ item.failed_attempts }}
+                    </td>
+
+                    <td class="{{ item.risk_level|lower }}">
+                        {{ item.risk_level }}
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="3">
+                        No failed login attempts found.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        CyberShield AI | Security Log Analyzer
+    </div>
 
 </body>
+<script>
+    const riskDetails = {{ risk_details | tojson }};
+
+    const highRisk = riskDetails.filter(
+        item => item.risk_level === "HIGH"
+    ).length;
+
+    const mediumRisk = riskDetails.filter(
+        item => item.risk_level === "MEDIUM"
+    ).length;
+
+    const lowRisk = riskDetails.filter(
+        item => item.risk_level === "LOW"
+    ).length;
+
+    const ctx = document.getElementById("riskChart");
+
+    new Chart(ctx, {
+        type: "doughnut",
+
+        data: {
+            labels: ["HIGH", "MEDIUM", "LOW"],
+
+            datasets: [{
+                data: [highRisk, mediumRisk, lowRisk],
+
+                backgroundColor: [
+                    "#f87171",
+                    "#fbbf24",
+                    "#4ade80"
+                ],
+
+                borderWidth: 2,
+                borderColor: "#1e293b"
+            }]
+        },
+
+        options: {
+            responsive: true,
+
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        color: "#ffffff"
+                    }
+                },
+
+                title: {
+                    display: true,
+                    text: "Security Risk Levels",
+                    color: "#ffffff"
+                }
+            }
+        }
+    });
+</script>
 </html>
+
