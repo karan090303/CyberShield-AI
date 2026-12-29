@@ -7,6 +7,7 @@ from flask import Flask, render_template, request, send_file
 from werkzeug.utils import secure_filename
 
 from config import UPLOAD_FOLDER, MAX_CONTENT_LENGTH, ALLOWED_EXTENSIONS
+from src.analyzer.ml_detector import detect_anomalies
 
 app = Flask(__name__)
 
@@ -25,30 +26,26 @@ def allowed_file(filename):
     )
 
 
-# Security explanation engine
 def generate_explanation(ip, count, risk):
 
     if risk == "HIGH":
-        explanation = (
+        return (
             f"IP address {ip} generated {count} failed login attempts. "
             "This activity meets the HIGH risk threshold. "
             "Further investigation is recommended."
         )
 
     elif risk == "MEDIUM":
-        explanation = (
+        return (
             f"IP address {ip} generated {count} failed login attempts. "
             "This activity is classified as MEDIUM risk. "
             "Continue monitoring this IP address."
         )
 
-    else:
-        explanation = (
-            f"IP address {ip} generated {count} failed login attempt(s). "
-            "This activity is currently classified as LOW risk."
-        )
-
-    return explanation
+    return (
+        f"IP address {ip} generated {count} failed login attempt(s). "
+        "This activity is currently classified as LOW risk."
+    )
 
 
 def analyze_logs(logs):
@@ -85,7 +82,6 @@ def analyze_logs(logs):
     suspicious_ips = failed_ip_counts[failed_ip_counts >= 3]
 
     threats_detected = len(suspicious_ips)
-
     high_risk_events = int(suspicious_ips.sum())
 
     risk_details = []
@@ -112,13 +108,19 @@ def analyze_logs(logs):
             "explanation": explanation
         })
 
+    # Machine learning anomaly detection
+    ml_results = detect_anomalies(logs)
+
+    ml_details = ml_results.to_dict(orient="records")
+
     return (
         total_events,
         threats_detected,
         high_risk_events,
         risk_details,
         monthly_labels,
-        monthly_counts
+        monthly_counts,
+        ml_details
     )
 
 
@@ -129,14 +131,17 @@ def home():
 
     logs = pd.read_csv("data/raw/security_logs.csv")
 
+    results = analyze_logs(logs)
+
     (
         total_events,
         threats_detected,
         high_risk_events,
         risk_details,
         monthly_labels,
-        monthly_counts
-    ) = analyze_logs(logs)
+        monthly_counts,
+        ml_details
+    ) = results
 
     latest_report = pd.DataFrame(risk_details)
 
@@ -147,7 +152,8 @@ def home():
         high_risk_events=high_risk_events,
         risk_details=risk_details,
         monthly_labels=monthly_labels,
-        monthly_counts=monthly_counts
+        monthly_counts=monthly_counts,
+        ml_details=ml_details
     )
 
 
@@ -189,14 +195,17 @@ def upload_file():
         if logs.empty:
             return "CSV file is empty", 400
 
+        results = analyze_logs(logs)
+
         (
             total_events,
             threats_detected,
             high_risk_events,
             risk_details,
             monthly_labels,
-            monthly_counts
-        ) = analyze_logs(logs)
+            monthly_counts,
+            ml_details
+        ) = results
 
         latest_report = pd.DataFrame(risk_details)
 
@@ -208,6 +217,7 @@ def upload_file():
             risk_details=risk_details,
             monthly_labels=monthly_labels,
             monthly_counts=monthly_counts,
+            ml_details=ml_details,
             message="Security logs analyzed successfully!"
         )
 

@@ -341,6 +341,55 @@
     <!-- Automated Security Insights -->
     <div class="risk-section">
 
+<!-- Machine Learning Anomaly Detection -->
+<div class="risk-section">
+
+    <h2>Machine Learning Anomaly Detection</h2>
+
+    <p style="text-align:center; color:#94a3b8;">
+        Isolation Forest analysis of failed login activity
+    </p>
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>IP Address</th>
+                <th>Failed Attempts</th>
+                <th>ML Prediction</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for item in ml_details %}
+
+            <tr>
+                <td>{{ item.ip_address }}</td>
+
+                <td>{{ item.failed_attempts }}</td>
+
+                <td class="{% if item.anomaly == 'Anomaly' %}high{% elif item.anomaly == 'Normal' %}low{% else %}medium{% endif %}">
+                    {{ item.anomaly }}
+                </td>
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="3">
+                    No ML results available.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
         <h2>Automated Security Insights</h2>
 
         <p style="text-align:center; color:#94a3b8;">
