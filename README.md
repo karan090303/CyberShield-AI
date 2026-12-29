@@ -11,6 +11,12 @@ It combines rule-based risk classification with an experimental Isolation Forest
 ## Dashboard Preview
 
 ![CyberShield AI Dashboard](screenshots/dashboard.png)
+
+### Risk Distribution Analysis
+![Risk Distribution Chart](screenshots/risk-distribution.png)
+
+### Monthly Security Events
+![Monthly Security Events Chart](screenshots/monthly-security-events.png)
 ## Features
 
 - Upload and analyze CSV security logs.
